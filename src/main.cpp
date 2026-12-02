@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <ConectividadeESP32.h>
 #include <ArduinoJson.h>
+#include <time.h>
 
 // --- Portal ---
 #define NOME_PORTAL "Portal_Felipe"         // Nome da rede para configurar o WiFi
@@ -18,6 +19,7 @@ void aoDesconectarMQTT();
 void enviarTelemetria();
 void aoReceberMensagemMQTT(const char* topico, const String& mensagem);
 void confirmarRecebimentoMensagem(const char* id, bool ok, const String& texto);
+time_t tempoAgora_posix();
 
 // --- Broker MQTT ---
 #define BROKER "test.mosquitto.org"
@@ -25,6 +27,12 @@ void confirmarRecebimentoMensagem(const char* id, bool ok, const String& texto);
 #define CLIENT_ID "esp32-felipe-15325"
 #define BASE_TOPICO "senai134/felipegz"
 const uint32_t INTERVALO_ENVIO_MS = 5000;
+
+// --- Relógio ---
+#define FUSO_HORARIO "<-03>3"
+#define SERVIDOR_NTP_1 "pool.ntp.org"
+#define SERVIDOR_NTP_2 "time.google"
+const time_t TS_MINIMO = 1767225600LL; //* 1.767.225.600 -> 01/01/2026 00:00
 
 // --- Tópicos Globais (a biblioteca só guarda o endereço) ---
 const char* TOPICO_PUB[] = 
@@ -108,6 +116,7 @@ void aoSalvarPortal(const String& ssid)
 void aoConectarWiFi()
 {
   Serial.printf("Conectado a %s - IP %s\n\r", conectividade.ssidAtual().c_str(), WiFi.localIP().toString().c_str());
+  configTzTime(FUSO_HORARIO, SERVIDOR_NTP_1, SERVIDOR_NTP_2);
 }
 
 void aoDesconectarWiFi()
@@ -133,7 +142,7 @@ void enviarTelemetria()
   doc["seq"] = sequencia++;
   doc["temp"] = 35.4;
   doc["rssi"] = WiFi.RSSI(); //* Sinal da rede WiFi do ESP32
-  doc["timestamp"] = millis()/1000;
+  doc["timestamp"] = (uint32_t)tempoAgora_posix();
 
   String json;
   serializeJson(doc, json);
@@ -145,6 +154,16 @@ void enviarTelemetria()
 void aoReceberMensagemMQTT(const char* topico, const String& mensagem)
 {
   Serial.printf("Recebido em %s: %s\n\r", topico, mensagem.c_str());
+}
+
+time_t tempoAgora_posix()
+{
+  time_t agora = time(nullptr);
+
+  //* Guarda: Não retorna hora que for menor que o minimo
+  if(agora < TS_MINIMO) return 0;
+
+  return agora;
 }
 
 void verificarBotao()
@@ -169,7 +188,5 @@ void verificarBotao()
   if(conectividade.portalAtivo()) return;
 
   conectividade.iniciarPortalConfiguracao(NOME_PORTAL, SENHA_PORTAL, TEMPO_PORTAL_SEG);
-
-
 
 }
