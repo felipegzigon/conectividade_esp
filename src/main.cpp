@@ -26,7 +26,7 @@ time_t tempoAgora_posix();
 #define PORTA_BROKER 1883
 #define CLIENT_ID "esp32-felipe-15325"
 #define BASE_TOPICO "senai134/felipegz"
-const uint32_t INTERVALO_ENVIO_MS = 5000;
+const uint32_t INTERVALO_ENVIO_MS = 5000LU;
 
 // --- Relógio ---
 #define FUSO_HORARIO "<-03>3"
